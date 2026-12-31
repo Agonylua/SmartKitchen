@@ -146,10 +146,6 @@ sh ./mvnw spring-boot:run
 
 </details>
 
-## 截图
-
-截图待补充。
-
 ## 交流
 
 - `E-mail`：[agonylua@gmail.com](mailto:agonylua@gmail.com)、[3143797485@qq.com](mailto:3143797485@qq.com)
