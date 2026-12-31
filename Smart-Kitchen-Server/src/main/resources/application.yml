@@ -5,7 +5,7 @@ spring:
   datasource:
     url: jdbc:mariadb://10.1.1.111:3306/SmartKitchen
     username: agonylua
-    password: lw031006
+    password: "123456"
     driver-class-name: org.mariadb.jdbc.Driver
 
   jpa:
@@ -27,7 +27,7 @@ spring:
 mqtt:
   broker: tcp://10.1.1.110:1883
   username: smartKitchen
-  password: wei.liu-liu
+  password: "123456"
   clientId_in: smartKitchen-service_in
   clientId_out: smartKitchen-service_out
   subscribe-topics: smartKitchen/service/#,smartKitchen/status/#

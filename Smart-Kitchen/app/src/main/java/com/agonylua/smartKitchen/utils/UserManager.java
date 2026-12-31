@@ -6,6 +6,8 @@ import android.content.SharedPreferences;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.agonylua.smartKitchen.model.User;
+
 import java.util.Map;
 
 import javax.inject.Inject;
@@ -26,6 +28,7 @@ public class UserManager {
     private static final String KEY_CLIENTID = "clientId";
     private SharedPreferences sp;
     private SharedPreferences.Editor editor;
+    private volatile User offlineUser;
     private static final String TAG = "UserManager";
 
     @Inject
@@ -35,11 +38,25 @@ public class UserManager {
     }
 
 
+    // 离线用户仅在当前会话生效，保留真实用户的资料和 Token。
+    public void setOfflineUser(User user) {
+        offlineUser = user;
+    }
+
+    public User getOfflineUser() {
+        return offlineUser;
+    }
+
+    public boolean isOfflineMode() {
+        return offlineUser != null;
+    }
+
     public LiveData<Boolean> getTokenExpiredEvent() {
         return tokenExpiredEvent;
     }
 
     public void triggerTokenExpired() {
+        if (isOfflineMode()) return;
         clearToken();
         tokenExpiredEvent.postValue(true);
     }
@@ -80,7 +97,7 @@ public class UserManager {
     //-- Getter --//
     // 获取 Token
     public String getToken() {
-        return sp.getString(KEY_TOKEN, "");
+        return isOfflineMode() ? "" : sp.getString(KEY_TOKEN, "");
     }
 
     //-- Setter --//
@@ -92,7 +109,8 @@ public class UserManager {
 
     // 获取用户ID
     public String getUserId() {
-        return sp.getString(KEY_USER_ID, "");
+        User user = offlineUser;
+        return user != null ? user.getUserId() : sp.getString(KEY_USER_ID, "");
     }
 
     // 设置用户ID
@@ -103,12 +121,14 @@ public class UserManager {
 
     // 获取用户名
     public String getUserName() {
-        return sp.getString(KEY_USERNAME, "");
+        User user = offlineUser;
+        return user != null ? user.getUsername() : sp.getString(KEY_USERNAME, "");
     }
 
     // 获取家庭ID
     public String getHomeId() {
-        return sp.getString(KEY_HOME_ID, "");
+        User user = offlineUser;
+        return user != null ? user.getHomeId() : sp.getString(KEY_HOME_ID, "");
     }
 
     // 设置家庭ID
@@ -119,7 +139,8 @@ public class UserManager {
 
     // 获取头像URL
     public String getAvatarUrl() {
-        return sp.getString(KEY_AVATAR, "");
+        User user = offlineUser;
+        return user != null ? user.getAvatarUrl() : sp.getString(KEY_AVATAR, "");
     }
 
     // 设置头像URL
@@ -130,7 +151,8 @@ public class UserManager {
 
     // 获取昵称
     public String getNickName() {
-        return sp.getString(KEY_NICKNAME, "未设置昵称");
+        User user = offlineUser;
+        return user != null ? user.getNickname() : sp.getString(KEY_NICKNAME, "未设置昵称");
     }
 
     // 设置用户名

@@ -9,7 +9,6 @@ import androidx.lifecycle.ViewModel;
 import com.agonylua.smartKitchen.database.dao.DeviceDao;
 import com.agonylua.smartKitchen.database.entity.Device;
 import com.agonylua.smartKitchen.repository.HomeRepository;
-import com.agonylua.smartKitchen.utils.ThreadPoolUtils;
 import com.agonylua.smartKitchen.utils.UserManager;
 
 import java.util.List;
@@ -22,13 +21,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 public class HomeViewModel extends ViewModel {
 
     private HomeRepository repository;
-    private DeviceDao deviceDao;
     private UserManager userManager;
 
     private final String TAG = "HomeViewModel";
     private MutableLiveData<String> userName = new MutableLiveData<>();
     private LiveData<List<Device>> deviceList = new MutableLiveData<>();
-    private LiveData<Integer> deviceCount = new MutableLiveData<>();
+    private final LiveData<Integer> deviceCount;
     private MutableLiveData<String> errorMessage = new MutableLiveData<>();
     private MutableLiveData<Boolean> isRefresh = new MutableLiveData<>(false);
     private MutableLiveData<Float> tempSensor = new MutableLiveData<>(0f);
@@ -36,26 +34,19 @@ public class HomeViewModel extends ViewModel {
     @Inject
     public HomeViewModel(HomeRepository repository, DeviceDao deviceDao, UserManager userManager) {
         this.repository = repository;
-        this.deviceDao = deviceDao;
+        deviceCount = deviceDao.getOnlineCount();
         this.userManager = userManager;
         syncServiceData(userManager.getHomeId());
     }
 
-    /**
-     * 加载设备列表
-     *
-     */
-    public void loadDevices() {
-        ThreadPoolUtils.getInstance().execute(() -> {
-            deviceCount = deviceDao.getOnlineCount();
-        });
-    }
-
     public void syncServiceData(String homeId) {
+        if (userManager.isOfflineMode()) {
+            isRefresh.setValue(true);
+            return;
+        }
         repository.getDevices(homeId, new HomeRepository.DeviceListCallback() {
             @Override
             public void onSuccess(List<Device> devices) {
-                loadDevices();
                 isRefresh.postValue(true);
             }
 
@@ -68,6 +59,10 @@ public class HomeViewModel extends ViewModel {
     }
 
     public void deleteDevice(String deviceSn, String homeId) {
+        if (userManager.isOfflineMode()) {
+            errorMessage.setValue("离线模式下无法删除示例设备");
+            return;
+        }
         repository.deleteDevice(null, deviceSn, new HomeRepository.DeleteDeviceCallback() {
             @Override
             public void onSuccess() {

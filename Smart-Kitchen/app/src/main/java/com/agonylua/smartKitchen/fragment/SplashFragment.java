@@ -5,7 +5,6 @@ import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,20 +24,22 @@ import com.agonylua.smartKitchen.R;
 import com.agonylua.smartKitchen.databinding.FragmentSplashBinding;
 import com.agonylua.smartKitchen.network.RetrofitClient;
 import com.agonylua.smartKitchen.network.WebSocketManager;
-import com.agonylua.smartKitchen.repository.LoginRepository;
+import com.agonylua.smartKitchen.utils.UserManager;
 import com.agonylua.smartKitchen.viewModel.LoginViewModel;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import javax.inject.Inject;
+
 import dagger.hilt.android.AndroidEntryPoint;
 
 @AndroidEntryPoint
 public class SplashFragment extends Fragment {
-    private static final String TAG = "SplashFragment";
     private FragmentSplashBinding binding;
     private LoginViewModel viewModel;
-    private LoginRepository repository;
+    @Inject
+    UserManager userManager;
 
     @Nullable
     @Override
@@ -50,7 +51,7 @@ public class SplashFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(requireActivity()).get(LoginViewModel.class);
+        viewModel = new ViewModelProvider(this).get(LoginViewModel.class);
 
         SharedPreferences prefs = requireContext().getSharedPreferences("ApiConfig", Context.MODE_PRIVATE);
         String newUrl = prefs.getString("baseUrl", "47.238.79.228:1234");
@@ -58,15 +59,14 @@ public class SplashFragment extends Fragment {
         updateApiUrl(newUrl);
 
         binding.ivLogo.setOnLongClickListener(v -> {
-            Boolean isConnected = viewModel.getIsConnected().getValue();
-            if (isConnected != null && !isConnected) {
+            if (viewModel.getErrorMessage().getValue() != null) {
                 showEditUrlDialog();
             }
             return true;
         });
 
         playEntryAnimation();
-        viewModel.tokenValidate();
+        viewModel.startSplash();
         observeViewModel();
         binding.setViewModel(viewModel);
         binding.setLifecycleOwner(getViewLifecycleOwner());
@@ -75,31 +75,15 @@ public class SplashFragment extends Fragment {
     private void observeViewModel() {
         NavController navController = Navigation.findNavController(requireView());
 
-        viewModel.getIsNetwork().observe(getViewLifecycleOwner(), isNetwork -> {
-            if (isNetwork != null && !isNetwork) {
-                if (getView() != null) {
-                    Log.d(TAG, "服务器连接失败，显示错误界面");
-                    binding.pbLoading.setVisibility(View.GONE);
-                    binding.tvErrorIcon.setVisibility(View.VISIBLE);
-                    binding.tvErrorMessage.setVisibility(View.VISIBLE);
-                }
-            }
+        viewModel.getOfflineUser().observe(getViewLifecycleOwner(), user -> {
+            userManager.setOfflineUser(user);
+            navController.navigate(R.id.action_splash_to_main);
         });
         viewModel.getLoginResult().observe(getViewLifecycleOwner(), valid -> {
-            if (viewModel.getIsNetwork().getValue() != null && !viewModel.getIsNetwork().getValue()) {
-                return;
-            }
-            if (valid != null && isAdded() && getView() != null) {
-                if (valid) {
-                    navController.navigate(R.id.action_splash_to_main);
-                    viewModel.clearLoginResult();
-                } else {
-                    navController.navigate(R.id.action_splash_to_login);
-                    viewModel.clearLoginResult();
-                }
+            if (valid != null) {
+                navController.navigate(valid ? R.id.action_splash_to_main : R.id.action_splash_to_login);
             }
         });
-
     }
 
     private void showEditUrlDialog() {

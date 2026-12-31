@@ -15,12 +15,17 @@ import com.agonylua.smartKitchen.R;
 import com.agonylua.smartKitchen.adapter.SmartAdapter;
 import com.agonylua.smartKitchen.database.entity.Rules;
 import com.agonylua.smartKitchen.databinding.FragmentSmartBinding;
+import com.agonylua.smartKitchen.utils.UserManager;
 import com.agonylua.smartKitchen.viewModel.SmartViewModel;
+
+import javax.inject.Inject;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
 @AndroidEntryPoint
 public class SmartFragment extends Fragment {
+    @Inject
+    UserManager userManager;
     private FragmentSmartBinding binding;
     private SmartViewModel viewModel;
     private SmartAdapter adapter;
@@ -34,7 +39,9 @@ public class SmartFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(requireActivity()).get(SmartViewModel.class);
+        boolean offline = userManager.isOfflineMode();
+        viewModel = new ViewModelProvider(offline ? this : requireActivity()).get(SmartViewModel.class);
+        if (offline) binding.fabAddRule.setVisibility(View.GONE);
         adapter = new SmartAdapter();
 
         binding.setViewModel(viewModel);

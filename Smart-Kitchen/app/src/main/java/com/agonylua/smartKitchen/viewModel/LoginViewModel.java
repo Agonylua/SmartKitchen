@@ -1,9 +1,14 @@
 package com.agonylua.smartKitchen.viewModel;
 
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.agonylua.smartKitchen.model.User;
 import com.agonylua.smartKitchen.repository.LoginRepository;
 import com.agonylua.smartKitchen.utils.ThreadPoolUtils;
 
@@ -21,8 +26,9 @@ public class LoginViewModel extends ViewModel {
     public final MutableLiveData<String> nickname = new MutableLiveData<>("");
     public final MutableLiveData<String> password = new MutableLiveData<>("");
     public final MutableLiveData<String> confirmPassword = new MutableLiveData<>("");
-    private final MutableLiveData<Boolean> isConnected = new MutableLiveData<>(true);
-    private final MutableLiveData<Boolean> isNetwork = new MutableLiveData<>();
+    private final MutableLiveData<User> offlineUser = new MutableLiveData<>();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private boolean started;
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
     private final MutableLiveData<Boolean> registerSuccess = new MutableLiveData<>(false);
 
@@ -49,40 +55,44 @@ public class LoginViewModel extends ViewModel {
         }, 2000);
     }
 
-    public void tokenValidate() {
-        ThreadPoolUtils.getInstance().executeDelay(() -> {
-            // 先验证服务器连通性
-            repository.validateNetwork(new LoginRepository.ValidateCallback() {
-                @Override
-                public void onVerify(boolean isValid) {
-                    isNetwork.postValue(isValid);
-                    if (isValid) {
-                        // 服务器通畅，继续验证 Token
-                        repository.tokenValidate(new LoginRepository.ValidateCallback() {
-                            @Override
-                            public void onVerify(boolean isTokenValid) {
-                                loginResult.postValue(isTokenValid);
-                            }
+    public void startSplash() {
+        if (started) return;
+        started = true;
+        mainHandler.postDelayed(this::checkConnection, 3000);
+    }
 
-                            @Override
-                            public void onFailure(String message) {
-                                errorMessage.postValue(message);
-                                //loginResult.postValue(false);
-                            }
-                        });
-                    } else {
-                        // 服务器不通畅，不响应 loginResult，从而阻止页面跳转到登录页
-                        isConnected.postValue(false);
+    private void checkConnection() {
+        repository.validateNetwork(new LoginRepository.ValidateCallback() {
+            @Override
+            public void onVerify(boolean reachable) {
+                mainHandler.post(() -> {
+                    // 检查期间可以选择离线模式，忽略随后返回的网络结果。
+                    if (Boolean.TRUE.equals(isLoading.getValue())) return;
+                    if (!reachable) {
+                        errorMessage.setValue("无法连接到服务器");
+                        return;
                     }
-                }
+                    isLoading.setValue(true);
+                    repository.tokenValidate(new LoginRepository.ValidateCallback() {
+                        @Override
+                        public void onVerify(boolean valid) {
+                            loginResult.setValue(valid);
+                        }
 
-                @Override
-                public void onFailure(String message) {
-                    isNetwork.postValue(false);
-                    isConnected.postValue(false);
-                }
-            });
-        }, 3000);
+                        @Override
+                        public void onFailure(String message) {
+                            errorMessage.setValue(message);
+                            isLoading.setValue(false);
+                        }
+                    });
+                });
+            }
+
+            @Override
+            public void onFailure(String message) {
+                onVerify(false);
+            }
+        });
     }
 
     public void register(String reqUserName, String reqNickname, String reqPassword) {
@@ -107,11 +117,30 @@ public class LoginViewModel extends ViewModel {
     }
 
     public void retryConnection() {
-        tokenValidate();
-        loginResult.setValue(null);
+        if (errorMessage.getValue() == null || Boolean.TRUE.equals(isLoading.getValue())) return;
         errorMessage.setValue(null);
-        isNetwork.setValue(null);
-        isConnected.setValue(true);
+        checkConnection();
+    }
+
+    public void offlineMode() {
+        if (Boolean.TRUE.equals(isLoading.getValue())) return;
+        mainHandler.removeCallbacksAndMessages(null);
+        isLoading.setValue(true);
+        errorMessage.setValue(null);
+        ThreadPoolUtils.getInstance().execute(() -> {
+            try {
+                offlineUser.postValue(repository.offlineData());
+            } catch (RuntimeException e) {
+                Log.e(TAG, "初始化离线数据失败", e);
+                errorMessage.postValue("示例数据加载失败，请重试");
+                isLoading.postValue(false);
+            }
+        });
+    }
+
+    @Override
+    protected void onCleared() {
+        mainHandler.removeCallbacksAndMessages(null);
     }
 
     public void clearErrorMessage() {
@@ -131,23 +160,8 @@ public class LoginViewModel extends ViewModel {
         return errorMessage;
     }
 
-    public MutableLiveData<Boolean> getIsConnected() {
-        return isConnected;
-    }
-
-    public MutableLiveData<Boolean> getIsNetwork() {
-        repository.validateNetwork(new LoginRepository.ValidateCallback() {
-            @Override
-            public void onVerify(boolean isValid) {
-                isNetwork.postValue(isValid);
-            }
-
-            @Override
-            public void onFailure(String message) {
-                isNetwork.postValue(false);
-            }
-        });
-        return isNetwork;
+    public LiveData<User> getOfflineUser() {
+        return offlineUser;
     }
 
     public LiveData<Boolean> getIsLoading() {

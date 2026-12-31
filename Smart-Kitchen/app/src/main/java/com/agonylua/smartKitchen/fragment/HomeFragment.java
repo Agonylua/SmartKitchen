@@ -58,12 +58,15 @@ public class HomeFragment extends Fragment {
         setupRefreshLayout();
         observeViewModel();
 
-        //homeViewModel.syncServiceData(homeId);
-
         String nickname = userManager.getNickName() != null ? userManager.getNickName() : "我";
         nickname = nickname.length() > 5 ? nickname.substring(0, 4) + "..." : nickname;
         binding.tvGreeting.setText(nickname + "的厨房");
 
+        if (userManager.isOfflineMode()) {
+            binding.ivAddDevice.setVisibility(View.GONE);
+            binding.refreshLayout.setEnableRefresh(false);
+            return;
+        }
         binding.ivAddDevice.setOnClickListener(v -> {
             NavController navController = Navigation.findNavController(requireActivity(), R.id.nav_host_fragment);
             navController.navigate(R.id.action_main_to_scanQr);
@@ -133,13 +136,15 @@ public class HomeFragment extends Fragment {
         });
 
         homeViewModel.getDeviceCount().observe(getViewLifecycleOwner(), count -> {
-            binding.tvWeather.setText("在线设备 · 共 " + count + " 台");
+            String prefix = userManager.isOfflineMode() ? "离线模式 · " : "";
+            binding.tvWeather.setText(prefix + "在线设备 · 共 " + count + " 台");
         });
 
         homeViewModel.getIsRefresh().observe(getViewLifecycleOwner(), isRefresh -> {
             binding.refreshLayout.finishRefresh(isRefresh);
         });
 
+        if (userManager.isOfflineMode()) return;
         MqttLiveBus.getInstance().getEvent().observe(getViewLifecycleOwner(), mqttEvent -> {
             if (mqttEvent != null && mqttEvent.message != null) {
                 if (mqttEvent.message.containsKey("temp") && mqttEvent.message.containsKey("hum")) {

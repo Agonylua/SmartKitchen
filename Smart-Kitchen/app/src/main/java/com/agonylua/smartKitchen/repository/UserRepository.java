@@ -20,7 +20,6 @@ import java.io.File;
 import java.util.List;
 
 import javax.inject.Inject;
-import javax.inject.Singleton;
 
 import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
@@ -28,7 +27,6 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-@Singleton
 public class UserRepository {
     private static final String TAG = "UserRepository";
     private final UserManager userManager;

@@ -1,7 +1,5 @@
 package com.agonylua.smartKitchen.network;
 
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -11,33 +9,27 @@ import com.agonylua.smartKitchen.utils.UserManager;
 
 import java.io.IOException;
 
-import javax.inject.Inject;
-import javax.inject.Singleton;
-
 import okhttp3.Interceptor;
 import okhttp3.Request;
 import okhttp3.Response;
 
-@Singleton
 public class AuthInterceptor implements Interceptor {
 
-    private Context context;
-    @Inject
-    public UserManager userManager;
+    private final UserManager userManager;
 
-    public AuthInterceptor(Context context) {
-        this.context = context;
+    public AuthInterceptor(UserManager userManager) {
+        this.userManager = userManager;
     }
 
     @NonNull
     @Override
     public Response intercept(@NonNull Chain chain) throws IOException {
-        // 获取原始API请求
+        if (userManager.isOfflineMode()) {
+            throw new IOException("离线模式下无法使用此功能");
+        }
         Request originalRequest = chain.request();
 
-        // 读取 Token
-        SharedPreferences sp = context.getSharedPreferences("SmartKitchenApp", Context.MODE_PRIVATE);
-        String token = sp.getString("jwt_token", "");
+        String token = userManager.getToken();
 
         if (token.isEmpty()) {
             return chain.proceed(originalRequest);
@@ -52,7 +44,7 @@ public class AuthInterceptor implements Interceptor {
 
         if (response.code() == 401) {
             new Handler(Looper.getMainLooper()).post(() -> {
-                userManager.triggerTokenExpired();
+                if (token.equals(userManager.getToken())) userManager.triggerTokenExpired();
             });
         }
 

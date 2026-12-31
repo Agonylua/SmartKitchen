@@ -39,6 +39,10 @@ public class MonitorViewModel extends ViewModel {
     }
 
     public void refreshData() {
+        if (userManager.isOfflineMode()) {
+            refreshResult.setValue(true);
+            return;
+        }
         getDevicePowerData();
         repository.getDevices(userManager.getHomeId(), new MonitorRepository.DeviceListCallback() {
             @Override

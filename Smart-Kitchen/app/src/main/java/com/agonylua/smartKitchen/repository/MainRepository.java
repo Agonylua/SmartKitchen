@@ -11,13 +11,11 @@ import com.agonylua.smartKitchen.network.RetrofitClient;
 import com.agonylua.smartKitchen.utils.UserManager;
 
 import javax.inject.Inject;
-import javax.inject.Singleton;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-@Singleton
 public class MainRepository {
     public LiveData<Device> newDeviceData = new MutableLiveData<>();
     private DeviceDao deviceDao;

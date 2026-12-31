@@ -47,6 +47,12 @@
         android:label="MainFragment">
 
         <action
+            android:id="@+id/action_main_to_splash"
+            app:destination="@id/splashFragment"
+            app:popUpTo="@id/mainFragment"
+            app:popUpToInclusive="true" />
+
+        <action
             android:id="@+id/action_main_to_device"
             app:destination="@id/deviceFragment" />
 

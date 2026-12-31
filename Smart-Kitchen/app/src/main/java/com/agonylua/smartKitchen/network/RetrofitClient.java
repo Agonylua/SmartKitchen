@@ -1,8 +1,7 @@
 package com.agonylua.smartKitchen.network;
 
-import android.content.Context;
-
 import com.agonylua.smartKitchen.service.ApiService;
+import com.agonylua.smartKitchen.utils.UserManager;
 
 import okhttp3.OkHttpClient;
 import retrofit2.Retrofit;
@@ -12,10 +11,10 @@ public class RetrofitClient {
     public static String IP_PORT = "47.238.79.228:1234";
     private static RetrofitClient instance;
     private ApiService apiService;
-    private Context context;
+    private final UserManager userManager;
 
-    private RetrofitClient(Context context) {
-        this.context = context.getApplicationContext();
+    private RetrofitClient(UserManager userManager) {
+        this.userManager = userManager;
         buildApiService();
     }
 
@@ -26,9 +25,9 @@ public class RetrofitClient {
     }
 
     // 单例方法
-    public static synchronized RetrofitClient getInstance(Context context) {
+    public static synchronized RetrofitClient getInstance(UserManager userManager) {
         if (instance == null) {
-            instance = new RetrofitClient(context.getApplicationContext());
+            instance = new RetrofitClient(userManager);
         }
         return instance;
     }
@@ -36,7 +35,7 @@ public class RetrofitClient {
     private void buildApiService() {
         // 创建 OkHttpClient
         OkHttpClient client = new OkHttpClient.Builder()
-                .addInterceptor(new AuthInterceptor(context))
+                .addInterceptor(new AuthInterceptor(userManager))
                 .build();
 
         // 创建 Retrofit

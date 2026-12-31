@@ -3,21 +3,29 @@ package com.agonylua.smartKitchen.repository;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.WorkerThread;
 
 import com.agonylua.smartKitchen.common.ApiResponse;
 import com.agonylua.smartKitchen.common.LoginRequest;
 import com.agonylua.smartKitchen.common.RegisterRequest;
+import com.agonylua.smartKitchen.database.OfflineDatabase;
 import com.agonylua.smartKitchen.database.dao.HomeDao;
+import com.agonylua.smartKitchen.database.entity.Device;
 import com.agonylua.smartKitchen.database.entity.Home;
 import com.agonylua.smartKitchen.dto.UserDTO;
+import com.agonylua.smartKitchen.model.User;
 import com.agonylua.smartKitchen.network.RetrofitClient;
 import com.agonylua.smartKitchen.utils.NetworkMonitor;
 import com.agonylua.smartKitchen.utils.ThreadPoolUtils;
 import com.agonylua.smartKitchen.utils.UserManager;
 
+import java.util.List;
+import java.util.Map;
+
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
+import dagger.Lazy;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -28,11 +36,14 @@ public class LoginRepository {
     private NetworkMonitor networkMonitor;
     private RetrofitClient retrofit;
     private UserManager userManager;
+    private final Lazy<OfflineDatabase> offlineDatabase;
     private HomeDao homeDao;
 
     @Inject
-    public LoginRepository(RetrofitClient retrofit, HomeDao homeDao, UserManager userManager, NetworkMonitor networkMonitor) {
+    public LoginRepository(RetrofitClient retrofit, Lazy<OfflineDatabase> offlineDatabase, HomeDao homeDao,
+                           UserManager userManager, NetworkMonitor networkMonitor) {
         this.retrofit = retrofit;
+        this.offlineDatabase = offlineDatabase;
         this.homeDao = homeDao;
         this.userManager = userManager;
         this.networkMonitor = networkMonitor;
@@ -207,6 +218,43 @@ public class LoginRepository {
                 callback.onVerify(false);
             }
         });
+    }
+
+    private static final String DEMO_HOME_ID = "d6J5Gp";
+
+    @WorkerThread
+    public User offlineData() {
+        OfflineDatabase db = offlineDatabase.get();
+        User owner = new User("000000", "admin", "示例用户",
+                "android.resource://com.agonylua.smartKitchen/mipmap/ic_launcher", DEMO_HOME_ID);
+        Home home = new Home(DEMO_HOME_ID, "admin的家", owner.getUserId(), List.of(owner.getUserId()));
+        List<Device> devices = List.of(
+                demoDevice("SK-C001", "智能电饭煲", "RICE_COOKER", "ONLINE", "COOK_RICE", 53,
+                        Map.of("remainTime", "2947", "progress", "1", "power", "800")),
+                demoDevice("SK-D001", "智能洗碗机", "DISHWASHER", "ONLINE", "IDLE", 0,
+                        Map.of("dishwasherSalt", "false", "dishwasherRinseAid", "false",
+                                "progress", "0", "power", "4")),
+                demoDevice("SK-M001", "智能微波炉", "MICROWAVE", "ONLINE", "IDLE", 10,
+                        Map.of("microwaveTime", "0", "progress", "100", "power", "4")),
+                demoDevice("SK-R001", "智能冰箱", "REFRIGERATOR", "OFFLINE", "IDLE", 0,
+                        Map.of("fridgeTemp", "6.6", "freezeTemp", "-7.200001", "power", "1200")),
+                demoDevice("SK-S001", "智能消毒柜", "STERILIZER", "ONLINE", "IDLE", 0,
+                        Map.of("sterilizerTemp", "25", "sterilizerTime", "0", "progress", "0", "power", "4"))
+        );
+        return db.runInTransaction(() -> {
+            db.userDao().insert(owner);
+            db.homeDao().insertAll(home);
+            db.deviceDao().insertAll(devices);
+            return db.userDao().getById(owner.getUserId());
+        });
+    }
+
+    private static Device demoDevice(String sn, String name, String type, String status,
+                                     String mode, long runTime, Map<String, String> data) {
+        Device device = new Device(sn, name, type, status, DEMO_HOME_ID, data);
+        device.setDeviceMode(mode);
+        device.setRunTime(runTime);
+        return device;
     }
 
     public Boolean isExistToken() {

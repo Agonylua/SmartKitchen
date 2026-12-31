@@ -99,6 +99,11 @@ public class UserViewModel extends ViewModel {
     }
 
     public void refreshUserData() {
+        if (userManager.isOfflineMode()) {
+            loadUserData();
+            refreshResult.setValue(true);
+            return;
+        }
         repository.getUserInfo(new UserRepository.infoCallback() {
             @Override
             public void onSuccess() {
@@ -120,6 +125,12 @@ public class UserViewModel extends ViewModel {
         isOwner.setValue(currentHome.getOwnerId().equals(userManager.getUserId()));
 
         ArrayList<HomeMemberAdapter.HomeMember> list = new ArrayList<>();
+        if (userManager.isOfflineMode()) {
+            list.add(new HomeMemberAdapter.HomeMember(userManager.getUserId(), userManager.getNickName(),
+                    userManager.getAvatarUrl(), true, true));
+            memberList.setValue(list);
+            return;
+        }
 
         // 成员
         repository.getUserListInfo(new UserRepository.usersInfoCallback() {
@@ -209,6 +220,10 @@ public class UserViewModel extends ViewModel {
     public void logout() {
         repository.logout();
         toastMessage.postValue("已退出登录");
+    }
+
+    public boolean isOfflineMode() {
+        return userManager.isOfflineMode();
     }
 
     public void updateAvatar(File newAvatarFile) {

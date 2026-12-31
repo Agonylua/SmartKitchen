@@ -2,6 +2,7 @@ package com.agonylua.smartKitchen.network;
 
 import android.util.Log;
 
+import com.agonylua.smartKitchen.database.AppDatabase;
 import com.agonylua.smartKitchen.database.dao.DeviceDao;
 import com.agonylua.smartKitchen.database.entity.Device;
 import com.agonylua.smartKitchen.model.MqttLiveBus;
@@ -31,7 +32,7 @@ public class MqttManager {
     public static String BROKER_URL = "tcp://agonylua.asia:1883";
     private static final String CLIENT_ID_PREFIX = "Android_App_";
     private static final String USERNAME = "smartKitchen";
-    private static final String PASSWORD = "wei.liu-liu";
+    private static final String PASSWORD = "123456";
     public static final String SUB_TOPIC = "smartKitchen/application/";
     private static final String PUB_TOPIC = "smartKitchen/devices/";
     // 消息质量 (0:最多一次, 1:至少一次, 2:只有一次)
@@ -45,9 +46,9 @@ public class MqttManager {
 
     // 注入构造
     @Inject
-    public MqttManager(UserManager userManager, DeviceDao deviceDao) {
+    public MqttManager(UserManager userManager, AppDatabase database) {
         this.userManager = userManager;
-        this.deviceDao = deviceDao;
+        this.deviceDao = database.deviceDao();
         init();
     }
 
@@ -83,6 +84,7 @@ public class MqttManager {
 
                 @Override
                 public void messageArrived(String topic, MqttMessage message) throws Exception {
+                    if (userManager.isOfflineMode()) return;
                     String payload = new String(message.getPayload());
                     MqttLiveBus.getInstance().post(topic, payload);
                     if (onMessageListener != null) {
@@ -157,6 +159,7 @@ public class MqttManager {
      * @param msg 消息内容 (例如: {"power": "on"})
      */
     public void publish(String deviceSn, String msg) {
+        if (userManager.isOfflineMode()) return;
         ThreadPoolUtils.getInstance().execute(() -> {
             try {
                 if (mqttClient != null && mqttClient.isConnected()) {

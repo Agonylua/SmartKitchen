@@ -14,13 +14,11 @@ import com.agonylua.smartKitchen.network.RetrofitClient;
 import java.util.List;
 
 import javax.inject.Inject;
-import javax.inject.Singleton;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-@Singleton
 public class MonitorRepository {
     private static final String TAG = "MonitorRepository";
     private DeviceDao deviceDao;

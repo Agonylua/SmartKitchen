@@ -46,7 +46,7 @@ public class HomeManageFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(requireActivity()).get(UserViewModel.class);
+        viewModel = new ViewModelProvider(this).get(UserViewModel.class);
         binding.setViewModel(viewModel);
         initViews();
         observeViewModel();

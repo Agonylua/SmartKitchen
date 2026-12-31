@@ -35,7 +35,7 @@ private:
 
     // 配网参数
     const char *service_name = "SK-R001";
-    const char *pop = "DYCMV7";
+    const char *pop = "123456";
 
 public:
     Preferences preferences;

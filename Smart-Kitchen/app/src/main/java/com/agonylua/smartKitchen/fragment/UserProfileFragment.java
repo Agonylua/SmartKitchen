@@ -84,7 +84,7 @@ public class UserProfileFragment extends Fragment {
         viewModel.loadUserData();
         binding.setLifecycleOwner(getViewLifecycleOwner());
         setupListeners();
-        setupBackPressedDispatcher();
+        if (!viewModel.isOfflineMode()) setupBackPressedDispatcher();
         observeViewModel();
 
         InputFilter filter = new InputFilter() {
@@ -130,6 +130,14 @@ public class UserProfileFragment extends Fragment {
     }
 
     private void setupListeners() {
+        if (viewModel.isOfflineMode()) {
+            binding.toolbar.setNavigationOnClickListener(v -> Navigation.findNavController(v).navigateUp());
+            binding.btnEditAvatar.setVisibility(View.GONE);
+            binding.ivArrowNickname.setVisibility(View.GONE);
+            binding.rowPassword.setVisibility(View.GONE);
+            binding.btnSave.setVisibility(View.GONE);
+            return;
+        }
         // 头像点击
         View.OnClickListener avatarClickListener = v -> avatarPickerHelper.startSelection();
         binding.ivAvatar.setOnClickListener(avatarClickListener);

@@ -99,6 +99,11 @@ public class UserFragment extends Fragment {
             });
             dialog.show();
         });
+        boolean offline = userManager.isOfflineMode();
+        if (offline) {
+            binding.btJoinHome.setVisibility(View.GONE);
+            binding.btnLogout.setText("退出离线模式");
+        }
         binding.btnLogout.setOnClickListener(v -> {
             AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
             View dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_custom_confirm, null);
@@ -120,14 +125,19 @@ public class UserFragment extends Fragment {
             btnNegative.setText("取消");
             btnPositive.setText("确认");
             ivIcon.setImageResource(R.drawable.ic_warning);
-            tvTitle.setText("确认退出登录吗？");
+            tvTitle.setText(offline ? "确认退出离线模式吗？" : "确认退出登录吗？");
             tvMessage.setText("");
             btnNegative.setOnClickListener(v1 -> dialog.dismiss());
 
             btnPositive.setOnClickListener(v2 -> {
-                userViewModel.logout();
                 dialog.dismiss();
                 NavController navController = Navigation.findNavController(requireActivity(), R.id.nav_host_fragment);
+                if (offline) {
+                    userManager.setOfflineUser(null);
+                    navController.navigate(R.id.action_main_to_splash);
+                    return;
+                }
+                userViewModel.logout();
                 navController.navigate(R.id.action_global_to_login);
                 WorkManagerHelper.stopPeriodicDataSync(requireContext());
             });

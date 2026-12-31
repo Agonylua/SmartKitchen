@@ -1,6 +1,7 @@
 package com.agonylua.smartKitchen.repository;
 
 import com.agonylua.smartKitchen.common.ApiResponse;
+import com.agonylua.smartKitchen.database.AppDatabase;
 import com.agonylua.smartKitchen.database.dao.DeviceDao;
 import com.agonylua.smartKitchen.database.dao.HomeDao;
 import com.agonylua.smartKitchen.database.dao.RulesDao;
@@ -30,12 +31,10 @@ public class GlobalRepository {
     public GlobalRepository(
             RetrofitClient retrofit,
             UserManager userManager,
-            DeviceDao deviceDao,
-            HomeDao homeDao,
-            RulesDao rulesDao) {
-        this.homeDao = homeDao;
-        this.rulesDao = rulesDao;
-        this.deviceDao = deviceDao;
+            AppDatabase database) {
+        this.homeDao = database.homeDao();
+        this.rulesDao = database.rulesDao();
+        this.deviceDao = database.deviceDao();
         this.retrofit = retrofit;
         this.userManager = userManager;
     }
@@ -108,6 +107,7 @@ public class GlobalRepository {
 //    }
 
     public void syncAllData() {
+        if (userManager.isOfflineMode()) return;
         syncUserInfo();
         syncHomeInfo();
         syncDeviceState();

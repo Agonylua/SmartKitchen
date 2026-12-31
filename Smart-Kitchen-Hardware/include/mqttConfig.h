@@ -6,7 +6,7 @@
 #define MQTT_PORT 1883
 #define MQTT_CLIENT_ID "SK-R001"
 #define MQTT_USERNAME "smartKitchen"
-#define MQTT_PASSWORD "wei.liu-liu"
+#define MQTT_PASSWORD "123456"
 
 #define TOPIC_SUB "smartKitchen/devices/SK-R001/" // MQTT 订阅主题
 

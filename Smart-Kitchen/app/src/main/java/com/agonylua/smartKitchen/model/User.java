@@ -1,20 +1,34 @@
 package com.agonylua.smartKitchen.model;
 
+import androidx.annotation.NonNull;
+import androidx.room.Entity;
+import androidx.room.Ignore;
+import androidx.room.PrimaryKey;
+
 import java.util.Map;
 
+@Entity(tableName = "users")
 public class User {
+    @PrimaryKey
+    @NonNull
     private String userId;
     private String username;
     private String nickname;
     private String avatarUrl;
     private String homeId;
 
+    public User(@NonNull String userId, String username, String nickname, String avatarUrl, String homeId) {
+        this.userId = userId;
+        this.username = username;
+        this.nickname = nickname;
+        this.avatarUrl = avatarUrl;
+        this.homeId = homeId;
+    }
+
+    @Ignore
     public User(Map<String, String> users) {
-        this.userId = users.get("userId");
-        this.nickname = users.get("nickName");
-        this.username = users.get("userName");
-        this.avatarUrl = users.get("avatarUrl");
-        this.homeId = users.get("homeId");
+        this(users.get("userId"), users.get("userName"), users.get("nickName"),
+                users.get("avatarUrl"), users.get("homeId"));
     }
 
     public String getUserId() {

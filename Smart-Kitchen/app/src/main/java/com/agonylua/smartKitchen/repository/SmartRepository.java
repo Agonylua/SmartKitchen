@@ -19,13 +19,11 @@ import com.agonylua.smartKitchen.utils.UserManager;
 import java.util.List;
 
 import javax.inject.Inject;
-import javax.inject.Singleton;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-@Singleton
 public class SmartRepository {
 
     private static final String TAG = "SmartRepository";
@@ -84,6 +82,10 @@ public class SmartRepository {
     }
 
     public void getRules(SmartCallback callback) {
+        if (userManager.isOfflineMode()) {
+            callback.onSuccess();
+            return;
+        }
         retrofit.getApi().getRules().enqueue(new Callback<>() {
             @Override
             public void onResponse(@NonNull Call<ApiResponse<List<AutomationRuleDTO>>> call, @NonNull Response<ApiResponse<List<AutomationRuleDTO>>> response) {

@@ -17,6 +17,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.agonylua.smartKitchen.R;
+import com.agonylua.smartKitchen.network.MqttManager;
 import com.agonylua.smartKitchen.network.WebSocketManager;
 import com.agonylua.smartKitchen.repository.GlobalRepository;
 import com.agonylua.smartKitchen.utils.JsonUtils;
@@ -43,6 +44,8 @@ public class MainFragment extends Fragment {
     private RadioGroup mRadioGroup;
     @Inject
     public UserManager userManager;
+    @Inject
+    MqttManager mqttManager;
     private MainViewModel mainViewModel;
     @Inject
     public GlobalRepository globalRepository;
@@ -62,10 +65,14 @@ public class MainFragment extends Fragment {
         mViewPager2 = view.findViewById(R.id.viewPager);
         mRadioGroup = view.findViewById(R.id.radioGroup);
         mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
-        WebSocketManager.getInstance().setNotificationListener(this::showJoinRequestDialog);
-        WorkManagerHelper.startPeriodicDataSync(requireContext());
-        String userId = userManager.getUserId();
-        WebSocketManager.getInstance().connect(userId);
+        if (userManager.isOfflineMode()) {
+            WorkManagerHelper.stopPeriodicDataSync(requireContext());
+        } else {
+            mqttManager.connect();
+            WebSocketManager.getInstance().setNotificationListener(this::showJoinRequestDialog);
+            WebSocketManager.getInstance().connect(userManager.getUserId());
+            WorkManagerHelper.startPeriodicDataSync(requireContext());
+        }
 
         // 注册返回键监听回调
         registerBackPressedCallback();

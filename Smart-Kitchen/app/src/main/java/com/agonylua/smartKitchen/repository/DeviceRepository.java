@@ -14,13 +14,11 @@ import com.agonylua.smartKitchen.utils.ThreadPoolUtils;
 import java.util.Map;
 
 import javax.inject.Inject;
-import javax.inject.Singleton;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-@Singleton
 public class DeviceRepository {
     private DeviceDao deviceDao;
     private RetrofitClient retrofitClient;

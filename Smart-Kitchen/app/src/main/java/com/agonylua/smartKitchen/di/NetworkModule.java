@@ -6,6 +6,7 @@ import android.content.Context;
 import com.agonylua.smartKitchen.network.RetrofitClient;
 import com.agonylua.smartKitchen.utils.EspProvisioningHelper;
 import com.agonylua.smartKitchen.utils.NetworkMonitor;
+import com.agonylua.smartKitchen.utils.UserManager;
 
 import javax.inject.Singleton;
 
@@ -21,8 +22,8 @@ public class NetworkModule {
 
     @Provides
     @Singleton
-    public RetrofitClient provideRetrofitClient(@ApplicationContext Context context) {
-        return RetrofitClient.getInstance(context);
+    public RetrofitClient provideRetrofitClient(UserManager userManager) {
+        return RetrofitClient.getInstance(userManager);
     }
 
     @Provides

@@ -17,6 +17,7 @@ import com.agonylua.smartKitchen.repository.DeviceRepository;
 import com.agonylua.smartKitchen.utils.DeviceDataManager;
 import com.agonylua.smartKitchen.utils.JsonUtils;
 import com.agonylua.smartKitchen.utils.ThreadPoolUtils;
+import com.agonylua.smartKitchen.utils.UserManager;
 
 import java.util.HashMap;
 import java.util.List;
@@ -85,11 +86,14 @@ public class DeviceViewModel extends ViewModel {
     private DeviceDataManager deviceDataManager;
     private DeviceRepository deviceRepository;
     private Context context;
+    private final boolean offline;
 
     @Inject
-    public DeviceViewModel(@ApplicationContext Context context, DeviceRepository deviceRepository) {
+    public DeviceViewModel(@ApplicationContext Context context, DeviceRepository deviceRepository,
+                           UserManager userManager) {
         this.context = context;
         this.deviceRepository = deviceRepository;
+        offline = userManager.isOfflineMode();
 //        autoSaverData.addSource(fridgeTemp, value -> autoSaverData.setValue(true));
 //        autoSaverData.addSource(freezeTemp, value -> autoSaverData.setValue(true));
         autoSaverSetup.addSource(refrigeratorSelectedMode, value -> autoSaverSetup.setValue(true));
@@ -192,7 +196,8 @@ public class DeviceViewModel extends ViewModel {
 
     public void initDevice(Device device) {
         this.device = device;
-        deviceDataManager = DeviceDataManager.Instance((android.app.Application) context.getApplicationContext(), device.getDeviceSn());
+        String settingsKey = offline ? "offline_" + device.getDeviceSn() : device.getDeviceSn();
+        deviceDataManager = new DeviceDataManager((android.app.Application) context.getApplicationContext(), settingsKey);
         setDeviceImage();
         if (device.getDeviceStatus().equals("OFFLINE")) {
             status.setValue("离线");
@@ -298,6 +303,10 @@ public class DeviceViewModel extends ViewModel {
 
 
     public void submitTask() {
+        if (offline) {
+            toastMessage.setValue("离线模式下无法控制设备");
+            return;
+        }
         subTaskLoading.setValue(true);
         Map<String, String> data = new HashMap<>();
         Map<String, String> payload = new HashMap<>();
@@ -343,6 +352,11 @@ public class DeviceViewModel extends ViewModel {
     }
 
     public void updateDeviceStatus(String deviceSn) {
+        if (offline) {
+            statusLoading.setValue(false);
+            toastMessage.setValue("离线模式下无法更改设备状态");
+            return;
+        }
         ThreadPoolUtils.getInstance().executeDelay(() -> {
             deviceRepository.updateDeviceStatus(deviceSn, new DeviceRepository.callback() {
                 @Override

@@ -71,7 +71,6 @@
             android:layout_marginBottom="40dp"
             android:gravity="center"
             android:orientation="vertical"
-            android:onClick="@{() -> viewModel.retryConnection()}"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
@@ -83,7 +82,7 @@
                 android:layout_height="24dp"
                 android:layout_marginBottom="16dp"
                 android:indeterminateTint="#14B8A6"
-                android:visibility="@{viewModel.isConnected ? View.VISIBLE : View.GONE}" />
+                android:visibility="@{viewModel.errorMessage == null ? View.VISIBLE : View.GONE}" />
 
             <ImageView
                 android:id="@+id/tv_error_icon"
@@ -91,21 +90,40 @@
                 android:layout_height="24dp"
                 android:src="@drawable/ic_warning"
                 android:layout_marginBottom="6dp"
-                android:visibility="@{viewModel.isConnected ? View.GONE : View.VISIBLE}" />
+                android:visibility="@{viewModel.errorMessage == null ? View.GONE : View.VISIBLE}" />
 
             <TextView
                 android:id="@+id/tv_error_message"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:text="@{viewModel.isConnected ? `网络连接失败` : `无法连接到服务器`}"
+                android:text="@{viewModel.errorMessage}"
                 android:textColor="@color/text_secondary"
-                android:visibility="@{viewModel.isConnected ? View.GONE : View.VISIBLE}" />
+                android:visibility="@{viewModel.errorMessage == null ? View.GONE : View.VISIBLE}" />
+
+            <Button
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:onClick="@{() -> viewModel.retryConnection()}"
+                android:text="重新连接"
+                android:textColor="@color/primary_variant"
+                android:visibility="@{viewModel.errorMessage == null ? View.GONE : View.VISIBLE}" />
+
+            <Button
+                android:id="@+id/tv_offline_mode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:enabled="@{!viewModel.isLoading}"
+                android:onClick="@{() -> viewModel.offlineMode()}"
+                android:text="离线模式"
+                android:textColor="@color/bottom_bar_white"
+                app:backgroundTint="@color/primary_variant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="© 2026 AgonyLua"
+                android:text="© 2026 Agonylua"
                 android:textColor="#9CA3AF"
                 android:textSize="12sp" />
         </LinearLayout>
